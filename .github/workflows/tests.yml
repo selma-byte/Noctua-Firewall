@@ -18,3 +18,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install pyyaml pytest
       - run: python -m pytest
+
+  nft-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y nftables
+      - run: pip install -e .
+      - name: Ask nft to check the generated ruleset
+        run: noctua show examples/rules.yml | sudo nft -c -f -
