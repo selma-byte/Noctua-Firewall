@@ -89,6 +89,7 @@ Print the nftables ruleset and change nothing:
 
 ~~~
 noctua show examples/rules.yml
+noctua show examples/rules.yml --log-dropped
 ~~~
 
 Ask what would happen to one packet:
@@ -125,10 +126,21 @@ log whenever it matches, before the packet is accepted or dropped. On Linux
 you can read it with `journalctl -k` or `dmesg`. A busy rule can fill the
 logs quickly, so use it on rules you care about.
 
+To also record incoming packets that no rule matched, add `--log-dropped` to
+`show` or `apply`. It adds a last rule to the input chain that logs at most 5
+packets per minute with the prefix `noctua dropped:`, so a flood of traffic
+cannot fill the logs.
+
 ## Limits
 
-- Traffic that is not matched by any rule is not logged.
 - No forwarding chain, so it is meant for a single machine and not a router.
+- Outgoing packets that no rule matches are never logged.
+
+## Checks
+
+Every push runs the tests on Python 3.10 and 3.12. A second job installs
+nftables on Linux and loads the generated ruleset in check mode, so a mistake
+in the generated syntax fails the build.
 
 ## Be careful with apply
 

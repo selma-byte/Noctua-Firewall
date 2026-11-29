@@ -7,6 +7,7 @@ from .nft import to_nft
 from .rules import RuleError, load_rules
 
 HEADER = "table inet noctua\ndelete table inet noctua\n"
+LOG_HELP = "also log packets dropped by the default policy (5 per minute)"
 
 
 def build_parser():
@@ -17,6 +18,7 @@ def build_parser():
 
     show = sub.add_parser("show", help="print the nftables ruleset, change nothing")
     show.add_argument("rules_file")
+    show.add_argument("--log-dropped", action="store_true", help=LOG_HELP)
 
     test = sub.add_parser("test", help="see what happens to one packet")
     test.add_argument("rules_file")
@@ -29,6 +31,7 @@ def build_parser():
     apply_cmd = sub.add_parser("apply", help="load the rules (linux, root only)")
     apply_cmd.add_argument("rules_file")
     apply_cmd.add_argument("--yes", action="store_true", help="really do it")
+    apply_cmd.add_argument("--log-dropped", action="store_true", help=LOG_HELP)
 
     return parser
 
@@ -54,7 +57,7 @@ def main(argv=None):
         return 2
 
     if args.command == "show":
-        print(to_nft(rules), end="")
+        print(to_nft(rules, args.log_dropped), end="")
         return 0
 
     if args.command == "test":
@@ -73,12 +76,13 @@ def main(argv=None):
         print(decide(rules, packet))
         return 0
 
+    ruleset = to_nft(rules, args.log_dropped)
     if not args.yes:
         print("dry run: nothing applied. Add --yes to load these rules.")
-        print(to_nft(rules), end="")
+        print(ruleset, end="")
         return 0
 
-    text = HEADER + to_nft(rules)
+    text = HEADER + ruleset
     check = run_nft(["-c", "-f", "-"], text)
     if check == 127:
         return 127

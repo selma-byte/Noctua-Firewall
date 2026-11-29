@@ -40,7 +40,7 @@ def rule_line(rule):
     return " ".join(parts)
 
 
-def to_nft(rules):
+def to_nft(rules, log_dropped=False):
     incoming = [r for r in rules if r.get("direction", "in") == "in"]
     outgoing = [r for r in rules if r.get("direction", "in") == "out"]
 
@@ -52,6 +52,8 @@ def to_nft(rules):
         '    iif "lo" accept',
     ]
     lines += [f"    {rule_line(r)}" for r in incoming]
+    if log_dropped:
+        lines.append('    limit rate 5/minute log prefix "noctua dropped: "')
     lines += [
         "  }",
         "  chain output {",
