@@ -67,3 +67,17 @@ def test_output_chain_accepts_by_default():
 
 def test_output_chain_lets_loopback_through():
     assert 'oif "lo" accept' in to_nft([])
+
+def test_default_drops_are_logged_with_a_rate_limit():
+    text = to_nft([], log_dropped=True)
+    assert 'limit rate 5/minute log prefix "noctua dropped: "' in text
+
+
+def test_default_drops_are_not_logged_unless_asked():
+    assert "noctua dropped" not in to_nft([])
+
+
+def test_the_drop_log_comes_after_the_rules():
+    rules = [{"action": "allow", "protocol": "tcp", "port": 22, "source": "any"}]
+    text = to_nft(rules, log_dropped=True)
+    assert text.index("tcp dport 22 accept") < text.index("noctua dropped")

@@ -35,3 +35,7 @@ def test_outgoing_test_needs_a_destination(capsys):
     code = main(["test", "examples/rules.yml", "--direction", "out",
                  "--proto", "tcp", "--port", "80"])
     assert code == 2
+
+def test_show_can_log_dropped_packets(capsys):
+    main(["show", "examples/rules.yml", "--log-dropped"])
+    assert "noctua dropped" in capsys.readouterr().out
